@@ -604,3 +604,71 @@ html,body{
     padding: 1vw;
     font-size: 12px;
 }
+
+/* GSAP interaction fixes */
+#page4 #arrow,
+#page5 #arrow,
+#page6 #center-img #arrow {
+    display: flex;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+#page4 #left-video,
+#page4 #right-video #image,
+#page5 #left-image,
+#page5 #right-image,
+#page6 #center-img {
+    will-change: transform;
+}
+
+#page8 {
+    position: relative;
+    overflow: hidden;
+}
+
+#page8 #txt1 {
+    width: max-content;
+    min-width: 100%;
+}
+
+#page8 #txt1 h1 {
+    white-space: nowrap;
+    will-change: transform;
+}
+
+#page8 #sticker img {
+    will-change: transform;
+}
+
+@media (max-width: 768px) {
+    #page8 {
+        height: auto;
+        min-height: 65vh;
+        display: flex;
+        align-items: center;
+    }
+
+    #page8 #txt1 {
+        font-size: clamp(4rem, 18vw, 9rem);
+        padding: 20px 12px;
+    }
+
+    #page8 #txt1 #sticker img {
+        width: clamp(70px, 18vw, 130px);
+        height: auto;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+    }
+}
