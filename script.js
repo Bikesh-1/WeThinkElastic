@@ -1,232 +1,150 @@
+document.addEventListener("DOMContentLoaded", () => {
+  if (!window.gsap) {
+    console.error("GSAP failed to load. Check the GSAP CDN scripts.");
+    return;
+  }
 
+  const gsap = window.gsap;
+  const hasScrollTrigger = Boolean(window.ScrollTrigger);
 
-var tl = gsap.timeline()
+  if (hasScrollTrigger) {
+    gsap.registerPlugin(window.ScrollTrigger);
+  } else {
+    console.warn("ScrollTrigger failed to load. Scroll-based animations are disabled.");
+  }
 
-
-
-// tl.from("#nav #nav-left",{
-//     y:-50,
-//     opacity:0,
-//     delay:0.4,
-//     duration:1,
-//     stagger:0.2
-// })
-
-// tl.from("#nav-left p",{
-//     y:-50,
-//     opacity:0,
-//     delay:0.4,
-//     duration:1,
-//     stagger:0.2
-// })
-
-// tl.from("#nav-right a",{
-//     y:-50,
-//     opacity:0,
-//     delay:0.1,
-//     duration:1,
-//     stagger:0.2
-// })
-
-tl.from("#middle p",{
-    y:200,
-    opacity:0,
-    delay:4,
-    duration:0.5,
-    stagger:0.2
-})
-
-gsap.registerPlugin(ScrollTrigger);
-
-  // Animate the text horizontally
-  gsap.to("#txt1 h1", {
-    xPercent: -100, // Move the text left
-    ease: "power1.out", // Smooth ease
-    scrollTrigger: {
-      trigger: "#page8",
-      start: "top top",
-      end: "bottom top",
-      scrub: 1, // Smooth scroll effect
-    //   pin:true,
-      stagger:0.1
-    }
+  // Intro animation starts immediately; the loader is handled separately below.
+  const intro = gsap.timeline({ defaults: { ease: "power2.out" } });
+  intro.from("#middle p", {
+    y: 100,
+    autoAlpha: 0,
+    duration: 0.7,
+    stagger: 0.12,
+    clearProps: "transform"
   });
 
-  // Animate the images to move slower than the text
-  gsap.to("#sticker img", {
-    xPercent: -200, // Move images slower than text
-    ease: "power1.out",
-    scrollTrigger: {
-      trigger: "#page8",
-      start: "top top",
-      end: "bottom top",
-      scrub: 1,   // Smooth scroll effect
-    }
+  if (hasScrollTrigger) {
+    // Horizontal expertise marquee.
+    gsap.to("#txt1 h1", {
+      xPercent: -100,
+      ease: "none",
+      scrollTrigger: {
+        trigger: "#page8",
+        start: "top top",
+        end: "bottom top",
+        scrub: 1,
+        invalidateOnRefresh: true
+      }
+    });
+
+    gsap.to("#sticker img", {
+      xPercent: -100,
+      ease: "none",
+      stagger: 0.08,
+      scrollTrigger: {
+        trigger: "#page8",
+        start: "top top",
+        end: "bottom top",
+        scrub: 1,
+        invalidateOnRefresh: true
+      }
+    });
+
+    // Expand the hero video as its section enters the viewport.
+    gsap.to("#page2 video", {
+      width: "100%",
+      ease: "none",
+      scrollTrigger: {
+        trigger: "#page2",
+        start: "top 60%",
+        end: "top -40%",
+        scrub: 2,
+        invalidateOnRefresh: true
+      }
+    });
+
+    gsap.from("#page3 #txt-big h1", {
+      y: -50,
+      autoAlpha: 0,
+      duration: 1,
+      stagger: 0.2,
+      ease: "power2.out",
+      scrollTrigger: {
+        trigger: "#page3 #txt-big",
+        start: "top 80%",
+        toggleActions: "play none none reverse"
+      }
+    });
+
+    gsap.from("#page9 #txt9 h1 span", {
+      y: -50,
+      autoAlpha: 0,
+      duration: 0.8,
+      stagger: 0.15,
+      ease: "power2.out",
+      scrollTrigger: {
+        trigger: "#page9 #txt9 h1",
+        start: "top 75%",
+        toggleActions: "play none none reverse"
+      }
+    });
+
+    // Recalculate trigger positions after media dimensions are known.
+    window.addEventListener("load", () => window.ScrollTrigger.refresh(), { once: true });
+  }
+
+  // Mouse-follow project arrows. Each pair is scoped to its own project card.
+  const hoverCards = [
+    ["#page4 #left-video", "#page4 #left-video > #arrow"],
+    ["#page4 #right-video #image", "#page4 #right-video #image > #arrow"],
+    ["#page5 #left-image", "#page5 #left-image > #arrow"],
+    ["#page5 #right-image", "#page5 #right-image #arrow"],
+    ["#page6 #center-img", "#page6 #center-img > #arrow"]
+  ];
+
+  hoverCards.forEach(([cardSelector, arrowSelector]) => {
+    const card = document.querySelector(cardSelector);
+    const arrow = document.querySelector(arrowSelector);
+
+    // A missing card should not prevent the rest of the page scripts from running.
+    if (!card || !arrow) return;
+
+    const moveArrow = (event) => {
+      const bounds = card.getBoundingClientRect();
+      gsap.set(arrow, {
+        x: event.clientX - bounds.left,
+        y: event.clientY - bounds.top
+      });
+    };
+
+    card.addEventListener("pointerenter", (event) => {
+      arrow.style.display = "flex";
+      card.classList.add("scaled");
+      moveArrow(event);
+    });
+
+    card.addEventListener("pointermove", moveArrow);
+
+    card.addEventListener("pointerleave", () => {
+      arrow.style.display = "none";
+      card.classList.remove("scaled");
+    });
   });
 
-gsap.to("#page2 video",{
-    width:"100%",
-    scrollTrigger:{
-        trigger:"#page2", // parent ko trigger
-        scroller:"body",
-        // markers:true,
-        start:"top 60%",
-        end:"top -40%",
-        scrub:2,
-        // pin:true
-    }
-})
+  // Keep the loader visible for its three one-second logo frames, then hide it.
+  const loader = document.querySelector("#loader");
+  if (loader) {
+    const hideLoader = () => {
+      gsap.to(loader, {
+        yPercent: -100,
+        duration: 0.65,
+        ease: "power2.inOut",
+        onComplete: () => {
+          loader.style.display = "none";
+        }
+      });
+    };
 
-
-gsap.from("#page3 #txt-big h1",{
-    y:-50,
-    opacity:0,
-    delay:0.4,
-    duration:1,
-    stagger:0.2,
-    scrollTrigger:{
-        trigger:"#page3 #txt-big",
-        scoller:"body",
-        // markers:true,
-        start:"top 0",
-        end:"top -100%",
-        // scrub:2,
-    }
-})
-
-
-var left_video = document.querySelector("#page4 #left-video");
-var arrow = document.querySelector("#page4 #arrow");
-
-left_video.addEventListener("mouseenter",function(){
-    arrow.style.display = "flex";
-    left_video.classList.add("scaled");
-})
-
-left_video.addEventListener("mouseleave",function(){
-    arrow.style.display="none";
-    left_video.classList.remove("scaled");
-})
-
-left_video.addEventListener("mousemove", function(event) {
-    var rect = left_video.getBoundingClientRect();
-    
-    var x = event.clientX - rect.left;
-    var y = event.clientY - rect.top;
-    
-    arrow.style.left = `${x}px`;
-    arrow.style.top = `${y}px`;
+    window.setTimeout(hideLoader, 4000);
+  }
 });
-
-var right_video = document.querySelector("#right-video #image");
-var arrow1 = document.querySelector("#right-video #image #arrow");
-
-right_video.addEventListener("mouseenter",function(){
-    arrow1.style.display = "flex";
-    right_video.classList.add("scaled");
-})
-
-right_video.addEventListener("mouseleave",function(){
-    arrow1.style.display="none";
-    right_video.classList.remove("scaled");
-})
-
-right_video.addEventListener("mousemove", function(event) {
-    var rect = right_video.getBoundingClientRect();
-    
-    var x = event.clientX - rect.left;
-    var y = event.clientY - rect.top;
-    
-    arrow1.style.left = `${x}px`;
-    arrow1.style.top = `${y}px`;
-});
-
-var left_image = document.querySelector("#page5 #left-image");
-var arrow2 = document.querySelector("#page5 #arrow");
-
-left_image.addEventListener("mouseenter",function(){
-    arrow2.style.display = "flex";
-    left_image.classList.add("scaled");
-})
-
-left_image.addEventListener("mouseleave",function(){
-    arrow2.style.display="none";
-    left_image.classList.remove("scaled");
-})
-
-left_image.addEventListener("mousemove", function(event) {
-    var rect = left_image.getBoundingClientRect();
-    
-    var x = event.clientX - rect.left;
-    var y = event.clientY - rect.top;
-    
-    arrow2.style.left = `${x}px`;
-    arrow2.style.top = `${y}px`;
-});
-
-var right_image = document.querySelector("#page5 #right-image");
-var arrow3 = document.querySelector("#page5 #right-image #arrow");
-
-right_image.addEventListener("mouseenter",function(){
-    arrow3.style.display = "flex";
-    right_image.classList.add("scaled");
-})
-
-right_image.addEventListener("mouseleave",function(){
-    arrow3.style.display="none";
-    right_image.classList.remove("scaled");
-})
-
-right_image.addEventListener("mousemove", function(event) {
-    var rect = right_image.getBoundingClientRect();
-    
-    var x = event.clientX - rect.left;
-    var y = event.clientY - rect.top;
-    
-    arrow3.style.left = `${x}px`;
-    arrow3.style.top = `${y}px`;
-});
-
-var center_image = document.querySelector("#page6 #center-img");
-var arrow4 = document.querySelector("#page6 #center-img #arrow");
-
-center_image.addEventListener("mouseenter",function(){
-    arrow4.style.display = "flex";
-    center_image.classList.add("scaled");
-})
-
-center_image.addEventListener("mouseleave",function(){
-    arrow4.style.display="none";
-    center_image.classList.remove("scaled");
-})
-
-center_image.addEventListener("mousemove", function(event) {
-    var rect = center_image.getBoundingClientRect();
-    
-    var x = event.clientX - rect.left;
-    var y = event.clientY - rect.top;
-    
-    arrow4.style.left = `${x}px`;
-    arrow4.style.top = `${y}px`;
-});
-
-gsap.from("#page9 #txt9 h1 span",{
-    y:-50,
-    opacity:0,
-    delay:0.4,
-    duration:1,
-    stagger:0.2,
-    scrollTrigger:{
-        trigger:"#page9 #txt9 h1",
-        scoller:"body",
-        // markers:true,
-        start:"top 40%",
-        end:"top -100%",
-        // scrub:2,
-    }
-})
-var loader = document.querySelector("#loader")
-setTimeout(function(){
-    loader.style.top="-100%"
-},4000)
-
