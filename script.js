@@ -1,37 +1,41 @@
 document.addEventListener("DOMContentLoaded", () => {
   const gsap = window.gsap;
   const ScrollTrigger = window.ScrollTrigger;
-
-  if (!gsap) {
-    console.error("GSAP did not load. Check the CDN script in index.html.");
-    return;
-  }
-
-  if (ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
-
   const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const isTouch = window.matchMedia("(pointer: coarse)").matches;
 
-  // Loader: use the CSS logo sequence, then animate the overlay away.
+  // Never let a failed CDN script leave the full-screen loader covering the page.
   const loader = document.querySelector("#loader");
   const hideLoader = () => {
     if (!loader || loader.dataset.hidden === "true") return;
     loader.dataset.hidden = "true";
-    gsap.to(loader, {
-      yPercent: -100,
-      duration: prefersReducedMotion ? 0 : 0.75,
-      ease: "power3.inOut",
-      onComplete: () => { loader.style.display = "none"; }
-    });
+
+    if (gsap) {
+      gsap.to(loader, {
+        yPercent: -100,
+        duration: prefersReducedMotion ? 0 : 0.75,
+        ease: "power3.inOut",
+        onComplete: () => { loader.style.display = "none"; }
+      });
+    } else {
+      loader.classList.add("loader-hidden");
+      window.setTimeout(() => { loader.style.display = "none"; }, 800);
+    }
   };
 
+  // CSS/vanilla fallback runs regardless of GSAP availability.
   window.addEventListener("load", () => {
     window.setTimeout(hideLoader, 500);
     if (ScrollTrigger) ScrollTrigger.refresh();
   }, { once: true });
+  window.setTimeout(hideLoader, 4500);
 
-  // Fallback for cached/failed media events so the loader can never trap the page.
-  window.setTimeout(hideLoader, 5000);
+  if (!gsap) {
+    console.error("GSAP did not load. Loader dismissed; page content remains accessible.");
+    return;
+  }
+
+  if (ScrollTrigger) gsap.registerPlugin(ScrollTrigger);
 
   if (prefersReducedMotion) {
     gsap.set("#middle p, #page3 #txt-big h1, #page9 #txt9 h1 span", {
