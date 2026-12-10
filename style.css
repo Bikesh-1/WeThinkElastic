@@ -672,3 +672,14 @@ html,body{
         transition-duration: 0.01ms !important;
     }
 }
+
+
+/* Fallback loader dismissal if the GSAP CDN is unavailable. */
+#loader {
+    transform: translateY(0);
+    transition: transform 0.8s cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+#loader.loader-hidden {
+    transform: translateY(-100%);
+}
